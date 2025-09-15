@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tracker-enhanced"
+version = "0.1.0"
+description = "Enhanced GPS to Blender flight path generator with enrichment, markers, camera follow, and unified scripts."
+readme = "docs/README.md"
+authors = [ { name = "Your Name" } ]
+license = { text = "Proprietary" }
+requires-python = ">=3.9"
+keywords = ["blender", "gps", "drone", "animation", "srt"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Developers",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+dependencies = [
+    "staticmap==0.5.7",
+    "Pillow==11.3.0"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.4.1", "pytest-cov>=6.0.0", "pytest-xdist>=3.8.0", "psutil>=5.9.0"]
+
+[project.scripts]
+flightgen = "tracker_enhanced.cli:main"
+
+[tool.setuptools]
+packages = ["tracker_enhanced"]
+
+[tool.setuptools.package-data]
+tracker_enhanced = ["../VERSION"]
+
+[tool.coverage.run]
+branch = true
+source = ["tracker_enhanced"]

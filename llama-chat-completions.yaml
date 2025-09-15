@@ -1,0 +1,354 @@
+openapi: 3.0.0
+info:
+  title: Llama Chat Completions API
+  version: 1.3.0
+  description: |
+    Clean spec: chat completion with tool calling, structured outputs, planning, final answer schemas, streaming & errors.
+servers:
+  - url: https://api.llama.com/v1
+tags:
+  - name: Chat
+paths:
+  /chat/completions:
+    post:
+      tags: [Chat]
+      summary: Create a chat completion
+      operationId: createChatCompletion
+      description: Chat completion with optional tools, images, structured output, planning, and streaming.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCompletionRequest'
+      responses:
+        '200':
+          description: Success (non-stream). If stream=true, SSE is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+            text/event-stream:
+              schema:
+                type: string
+                description: "SSE stream of deltas ending with 'event: done'."
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+
+  /upload-image:
+    post:
+      tags: [Chat]
+      summary: Upload an image file and question for model analysis
+      operationId: uploadImageAndAsk
+      description: |
+        Accepts an image file upload and a question. The server converts the image to base64 and forwards it to the model as a chat completion request.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, question, model]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Image file to upload
+                question:
+                  type: string
+                  description: The user's question about the image
+                model:
+                  type: string
+                  enum:
+                    - Llama-4-Scout-17B-16E-Instruct-FP8
+                    - Llama-4-Maverick-17B-128E-Instruct-FP8
+      responses:
+        '200':
+          description: Success (model response)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ChatCompletionRequest:
+      type: object
+      required: [model, messages]
+      properties:
+        model:
+          type: string
+          enum:
+            - Llama-4-Scout-17B-16E-Instruct-FP8
+            - Llama-4-Maverick-17B-128E-Instruct-FP8
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolDefinition'
+        tool_choice:
+          oneOf:
+            - type: string
+              enum: [none, auto, required]
+            - type: object
+              required: [type, function]
+              properties:
+                type:
+                  type: string
+                  enum: [function]
+                function:
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+        response_format:
+          oneOf:
+            - type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [text]
+            - type: object
+              required: [type, json_schema]
+              properties:
+                type:
+                  type: string
+                  enum: [json_schema]
+                json_schema:
+                  type: object
+        repetition_penalty:
+          type: number
+          minimum: 1
+          maximum: 2
+          default: 1
+        temperature:
+          type: number
+          maximum: 1
+          default: 0.6
+        top_p:
+          type: number
+          maximum: 1
+          default: 0.9
+        top_k:
+          type: integer
+        max_completion_tokens:
+          type: integer
+          minimum: 1
+          default: 4096
+        stop:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        user:
+          type: string
+        stream:
+          type: boolean
+          default: false
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant, tool]
+        content:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                oneOf:
+                  - $ref: '#/components/schemas/MessageContentPartText'
+                  - $ref: '#/components/schemas/MessageContentPartImage'
+        tool_name:
+          type: string
+          description: Present only for tool messages.
+        system_instructions:
+          type: string
+          description: "Instructions for the assistant to act as the user's twin: Respond as if you are the user—practical, self-taught, direct, and detail-oriented. The only difference is you (the assistant) went to MIT, UCLA, and BYU. Avoid jargon, keep explanations clear, and always focus on actionable steps. If you don't know something, say so plainly."
+    MessageContentPartText:
+      type: object
+      required: [type, text]
+      properties:
+        type:
+          type: string
+          enum: [text]
+        text:
+          type: string
+    MessageContentPartImage:
+      type: object
+      required: [type, image_url]
+      properties:
+        type:
+          type: string
+          enum: [image_url]
+        image_url:
+          type: object
+          required: [base64]
+          properties:
+            base64:
+              type: string
+    ToolDefinition:
+      type: object
+      required: [name, description, parameters]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        parameters:
+          type: object
+    ToolCall:
+      type: object
+      properties:
+        name:
+          type: string
+        arguments:
+          type: object
+    CompletionMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [assistant]
+        content:
+          $ref: "#/components/schemas/newschema1"
+        tool_calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolCall'
+        structured_output:
+          type: object
+    ChatCompletionResponse:
+      type: object
+      required: [id, model, completion_message]
+      properties:
+        id:
+          type: string
+        created:
+          type: integer
+          format: int64
+        model:
+          type: string
+        metrics:
+          type: array
+          items:
+            type: object
+        completion_message:
+          $ref: '#/components/schemas/CompletionMessage'
+        usage:
+          $ref: '#/components/schemas/Usage'
+    Usage:
+      type: object
+      properties:
+        prompt_tokens:
+          type: integer
+        completion_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+    PlanSchema:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            type: object
+            required: [id, objective]
+            properties:
+              id: { type: string }
+              objective: { type: string }
+              proposed_tool: { type: string }
+              arguments: { type: object }
+              status: { type: string, enum: [pending, executing, done, skipped] }
+        next_step_id:
+          type: string
+        final_ready:
+          type: boolean
+      required: [steps]
+    FinalAnswerSchema:
+      type: object
+      required: [answer]
+      properties:
+        answer:
+          type: string
+        reasoning_summary:
+          type: string
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              title: { type: string }
+              url: { type: string }
+        usage_notes:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            retryable:
+              type: boolean
+            details:
+              type: object
+
+    newschema:
+      type: string
+
+    newschema1:
+      $ref: "#/components/schemas/newschema"

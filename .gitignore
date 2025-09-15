@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+.env
+.env.*
+*.log
+.pytest_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+
+# IDE/Editor
+.vscode/
+.idea/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Blender and media assets (keep repo lean)
+*.blend
+*.blend1
+*.blend2
+*.mp4
+*.MP4
+*.mov
+*.avi
+*.mkv
+
+# Archives
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+
+# GIS/shapefile outputs
+*.shp
+*.shx
+*.dbf
+*.prj
+*.pgw
+
+# Images generated during runs
+output_map.*
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+
+# Project-specific
+assets/
+archive/
+profile_stats.prof
+
+# Data: include only sample SRTs
+data/*
+!data/*.SRT
+
+# Byte-compiled caches
+tracker_enhanced/__pycache__/

@@ -1,0 +1,28 @@
+# GPS to Blender Animation Tool Requirements
+
+# Core dependencies (usually included with Python)
+# - re (built-in)
+# - argparse (built-in)
+# - subprocess (built-in)
+# - json (built-in)
+# - math (built-in)
+# - datetime (built-in)
+# - pathlib (built-in)
+# - typing (built-in for Python 3.5+)
+
+# External dependencies (optional)
+# exiftool - for extracting MP4 metadata
+# Install from: https://exiftool.org/
+# Or via package manager:
+# - Windows: choco install exiftool
+# - macOS: brew install exiftool
+# - Linux: apt-get install libimage-exiftool-perl
+
+# For OSM static map generation
+staticmap==0.5.7
+Pillow==11.3.0
+# Optional testing & performance extras (uncomment as needed)
+# pytest==8.4.1
+# pytest-cov==6.2.1
+# pytest-xdist==3.8.0
+# psutil==7.0.0
